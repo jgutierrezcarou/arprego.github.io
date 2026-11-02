@@ -19,9 +19,6 @@
         <loc>https://arprego.usc.gal/canzoni</loc>
     </url>
     <url>
-        <loc>https://arprego.usc.gal/ricerca</loc>
-    </url>
-    <url>
         <loc>https://arprego.usc.gal/archivio/1</loc>
     </url>
     <url>
@@ -1844,6 +1841,9 @@
     </url>
     <url>
         <loc>https://arprego.usc.gal/bancadati/181</loc>
+    </url>
+    <url>
+        <loc>https://arprego.usc.gal/bancadati/182</loc>
     </url>
     <url>
         <loc>https://arprego.usc.gal/recita/1</loc>

@@ -105,9 +105,18 @@ var Main =
                         });
                     });
 
+                    // Cualquier signo separa palabras, no sólo espacios y guiones: '1747/04/28' o "l'amore"
+                    // tienen que encontrarse buscando '1747' o 'amore' ahora que la coincidencia es exacta
+                    lunr.tokenizer.separator = /[^\p{L}\p{N}]+/u;
+
                     Main.searchIndex = lunr(function()
                     {
                         this.use(lunr.it);
+
+                        // Sin stemmer la búsqueda es por palabra exacta: 'Bologna' no encuentra 'Bolognetti'
+                        this.pipeline.remove(lunr.it.stemmer);
+                        this.searchPipeline.remove(lunr.it.stemmer);
+
                         this.ref('ref');
                         this.field('text');
 
@@ -466,16 +475,19 @@ var Main =
     },
 
     // Devuelve una consulta por palabra buscada, con sus variantes ortográficas como alternativas.
-    // Las consultas con comodín ('*') desactivan el pipeline de lunr (no se aplica el stemmer),
-    // así que hay que stemizar el término a mano para comparar con la misma forma que hay en el índice.
+    // La coincidencia es por palabra completa: ni comodines ni stemmer, sólo se recortan los signos
+    // igual que al indexar para comparar con la misma forma que hay en el índice.
     // Las palabras vacías (artículos, preposiciones...) no se indexan, así que se ignoran salvo que no haya otras.
     // Las formadas sólo por signos ('-', '?') se quedan sin texto tras el pipeline y se descartan siempre.
     buildQueries: function(terms)
     {
         var indexing = new lunr.Pipeline();
-        indexing.add(lunr.it.trimmer, lunr.it.stopWordFilter, lunr.it.stemmer);
+        indexing.add(lunr.it.trimmer, lunr.it.stopWordFilter);
 
-        // Mismo separador que usa lunr al indexar (espacios y guiones): '1747-1748' son dos palabras
+        var trimming = new lunr.Pipeline();
+        trimming.add(lunr.it.trimmer);
+
+        // Mismo separador que usa lunr al indexar (cualquier signo): '1747-1748' son dos palabras
         var words = terms.toLowerCase().split(lunr.tokenizer.separator);
         var indexed = words.filter(function(word) { return indexing.runString(word).join('') !== ''; });
 
@@ -483,9 +495,8 @@ var Main =
         {
             return Main.termVariants(word).map(function(variant)
             {
-                return Main.searchIndex.pipeline.runString(variant)
+                return trimming.runString(variant)
                     .filter(function(token) { return token !== ''; })
-                    .map(function(token) { return token + '*'; })
                     .join(' ');
             }).join(' ').trim();
         }).filter(function(query) { return query !== ''; });
